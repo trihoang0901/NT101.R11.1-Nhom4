@@ -1,12 +1,13 @@
 # Lab 03: Hàm băm và Chữ ký số
 
-Thư mục này chứa phần thực hành Nhiệm vụ 2.1 của Lab 03.
+Thư mục này chứa phần thực hành Nhiệm vụ 2.1 và 2.4 của Lab 03.
 
 ## Cấu trúc
 
 | Thư mục | Nội dung |
 |---|---|
 | `task_2_1_rsa/rsa.py` | Cài đặt RSA (sinh khóa, mã hóa/giải mã số và chuỗi nhiều khối) và giải các câu 1 đến 4 |
+| `task2_4/` | Xác minh thủ công chữ ký RSA trên chứng chỉ X.509 của www.microsoft.com: chứng chỉ máy chủ `c0-Microsoft.pem`, chứng chỉ CA trung gian `c1-Microsoft.pem`, phần thân TBS `c0_body.bin`, các giá trị n, e, S, h trong `values.txt` và chương trình `Lab3-Task2.4-verify_x509_rsa.py` |
 
 ## Chạy chương trình
 
