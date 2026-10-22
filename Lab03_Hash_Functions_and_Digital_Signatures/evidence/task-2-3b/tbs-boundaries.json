@@ -1,0 +1,8 @@
+{
+  "offset": 4,
+  "header_length": 4,
+  "value_length": 999,
+  "total_tlv_length": 1003,
+  "matches_extracted_tbs": true,
+  "sha256": "20ffc90af25ed0cd0f2d0bb0e80f21770ffed5e2bb0526f935326152410ab302"
+}

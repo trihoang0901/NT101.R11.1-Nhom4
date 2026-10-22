@@ -1,20 +1,40 @@
 # Lab 03: Hàm băm và Chữ ký số
 
-Thư mục này chứa phần thực hành Nhiệm vụ 2.1 và 2.4 của Lab 03.
+Thư mục này chứa các phần 2.1, 2.2, 2.3A, 2.3B và 2.4 của Lab 03. Phần 2.3B là bài bổ sung xác minh RSA/SHA-256 trên X.509 để minh họa cho 2.4; nó không thay thế bài 2.4 của thành viên, vốn dùng chứng chỉ Microsoft và SHA-384.
 
 ## Cấu trúc
 
 | Thư mục | Nội dung |
 |---|---|
 | `task_2_1_rsa/rsa.py` | Cài đặt RSA (sinh khóa, mã hóa/giải mã số và chuỗi nhiều khối) và giải các câu 1 đến 4 |
+| `task2_2/` | So sánh các cặp đầu vào có va chạm MD5/SHA-1 và quan sát hash |
+| `task2_3a/` | Kiểm tra prefix và hai output collision MD5 được tạo bằng `md5collgen` |
+| `task2_3b/` | Đọc chứng chỉ X.509 và kiểm tra thủ công RSA/SHA-256 bằng `pow` và EMSA-PKCS1-v1_5 |
 | `task2_4/` | Xác minh thủ công chữ ký RSA trên chứng chỉ X.509 của www.microsoft.com: chứng chỉ máy chủ `c0-Microsoft.pem`, chứng chỉ CA trung gian `c1-Microsoft.pem`, phần thân TBS `c0_body.bin`, các giá trị n, e, S, h trong `values.txt` và chương trình `Lab3-Task2.4-verify_x509_rsa.py` |
 
-## Chạy chương trình
+## Chuẩn bị và kiểm tra
 
-Chỉ dùng thư viện chuẩn của Python 3.8 trở lên.
+`task_2_1_rsa/` và `task2_4/` chỉ dùng thư viện chuẩn của Python 3.8 trở lên. `task2_3b/` cần dependency được ghim trong `requirements.txt` (`cryptography==50.0.2`).
 
-```bash
-python task_2_1_rsa/rsa.py
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -X utf8 -m unittest discover -s tests -v
+```
+
+`fixtures/hash-samples/` là thư mục bị bỏ qua của Git, chỉ dùng cho kiểm thử cục bộ. Khi tạo bản sao mới, tải các mẫu public và ghi provenance một lần bằng:
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 scripts\collect-source-inputs.py
+```
+
+Một số lệnh chạy lại:
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 task_2_1_rsa\rsa.py
+.\.venv\Scripts\python.exe -X utf8 task2_2\hash-observations.py messages
+.\.venv\Scripts\python.exe -X utf8 task2_3a\md5-prefix-collision.py verify --prefix fixtures\md5\prefix-63.bin --left fixtures\md5\63\out1.bin --right fixtures\md5\63\out2.bin
+.\.venv\Scripts\python.exe -X utf8 task2_3b\x509-manual-verify.py verify --leaf fixtures\x509\leaf.pem --issuer fixtures\x509\issuer.pem
 ```
 
 ## Nhiệm vụ 2.1: Mã hóa khóa công khai RSA
