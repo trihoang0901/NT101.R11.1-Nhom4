@@ -1,6 +1,10 @@
-# Repo chỉ chứa đồ án cuối kỳ; các lab và tài liệu khác bị bỏ qua.
+# Repo chứa các lab trên GitHub và đồ án cuối kỳ; các thư mục khác trong máy bị bỏ qua.
 /*
 !/.gitignore
+!/Lab01_Classical_Cryptography/
+!/Lab02_Modern_Cryptography/
+!/Lab03_Hash_Functions_and_Digital_Signatures/
+!/NT101_Lab01__Classical_Cryptography.pdf
 !/do-an-ma-hoa/
 !/crypto-lab-rust/
 crypto-lab-rust/target/
