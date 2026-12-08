@@ -1,0 +1,11 @@
+{
+  "host": "rsa2048.badssl.com",
+  "sni": "rsa2048.badssl.com",
+  "collected_at_utc": "2026-10-22T07:09:09.891184+00:00",
+  "chain_certificate_count": 3,
+  "subject": "CN=*.badssl.com",
+  "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+  "signature_oid": "1.2.840.113549.1.1.11",
+  "leaf_der_sha256": "101154813e8fdab6ba4fab575185c1a13944bcec1d849ae2cd94a073494997e3",
+  "issuer_der_sha256": "13949634d99cd6fd6aa80bc034fefacceb1969feef986586713ecdbb05758d3f"
+}
