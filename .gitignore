@@ -1,0 +1,9 @@
+# Repo chỉ chứa đồ án cuối kỳ; các lab và tài liệu khác bị bỏ qua.
+/*
+!/.gitignore
+!/do-an-ma-hoa/
+!/crypto-lab-rust/
+crypto-lab-rust/target/
+*.exe
+__pycache__/
+node_modules/

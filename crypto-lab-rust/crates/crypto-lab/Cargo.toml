@@ -1,0 +1,15 @@
+[package]
+name = "crypto-lab"
+description = "NT101 Crypto Lab: ứng dụng desktop minh hoạ mã hoá PlayFair, RSA, DES và AES."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+egui.workspace = true
+eframe.workspace = true
+lab-common.workspace = true
+playfair-lab = { path = "../playfair-lab" }
+rsa-lab = { path = "../rsa-lab" }
+symmetric-lab = { path = "../symmetric-lab" }

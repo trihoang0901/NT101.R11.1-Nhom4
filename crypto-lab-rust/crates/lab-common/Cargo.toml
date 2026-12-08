@@ -1,0 +1,11 @@
+[package]
+name = "lab-common"
+description = "Tiện ích dùng chung: chuyển đổi byte, SHA-256/HMAC/PBKDF2, số ngẫu nhiên an toàn và thành phần giao diện egui."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+egui.workspace = true
+getrandom.workspace = true

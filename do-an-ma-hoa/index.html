@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Bộ ba ứng dụng minh hoạ mã hoá PlayFair, RSA, DES và AES cho đồ án môn An toàn mạng máy tính.">
+  <title>NT101 Crypto Lab: PlayFair, RSA, DES và AES</title>
+  <link rel="stylesheet" href="assets/css/theme.css">
+  <script src="assets/js/ui.js" defer></script>
+</head>
+<body data-root="">
+  <header id="app-header"></header>
+
+  <main id="main">
+    <section class="hero">
+      <span class="eyebrow">Đồ án nhóm · Phần A: Viết ứng dụng</span>
+      <h1>Ba ứng dụng mã hoá, chạy hoàn toàn trong trình duyệt</h1>
+      <p>Mỗi ứng dụng cài đặt thuật toán từ đầu bằng JavaScript thuần, kiểm chứng bằng bộ test vector chuẩn, và minh hoạ từng bước để thấy rõ cách thuật toán biến đổi dữ liệu.</p>
+    </section>
+
+    <section class="grid grid-3" aria-label="Danh sách ứng dụng">
+      <a class="card app-card" href="playfair/index.html" style="--c1:#7c3aed; --c2:#db2777">
+        <span class="ico">PF</span>
+        <h2>Mã hoá PlayFair</h2>
+        <p class="hint">Mật mã thay thế theo cặp chữ trên ma trận khoá 5×5.</p>
+        <ul>
+          <li>Ma trận khoá trực quan, tô sáng từng cặp chữ</li>
+          <li>Bảng quy tắc áp dụng cho mỗi cặp (cùng hàng, cùng cột, hình chữ nhật)</li>
+          <li>Tuỳ chọn gộp I/J, ký tự chèn, giữ định dạng</li>
+        </ul>
+        <span class="go">Mở ứng dụng →</span>
+      </a>
+      <a class="card app-card" href="rsa/index.html" style="--c1:#059669; --c2:#0891b2">
+        <span class="ico">RSA</span>
+        <h2>Mã hoá RSA</h2>
+        <p class="hint">Mật mã khoá công khai dựa trên bài toán phân tích thừa số.</p>
+        <ul>
+          <li>Sinh khoá 512 đến 4096 bit bằng Miller-Rabin</li>
+          <li>Đệm OAEP (SHA-256) theo PKCS #1 v2.2 và chế độ RSA thuần</li>
+          <li>Chế độ học: tự nhập p, q, e và xem từng phép tính</li>
+        </ul>
+        <span class="go">Mở ứng dụng →</span>
+      </a>
+      <a class="card app-card" href="des-aes/index.html" style="--c1:#2563eb; --c2:#f59e0b">
+        <span class="ico">AES</span>
+        <h2>Mã hoá DES và AES</h2>
+        <p class="hint">Hai chuẩn mã khối đối xứng: DES (FIPS 46-3) và AES (FIPS 197).</p>
+        <ul>
+          <li>DES, 3DES, AES-128/192/256</li>
+          <li>Chế độ ECB, CBC, CTR với đệm PKCS #7</li>
+          <li>Xem trạng thái qua từng vòng, mã hoá tệp</li>
+        </ul>
+        <span class="go">Mở ứng dụng →</span>
+      </a>
+    </section>
+  </main>
+
+  <footer id="app-footer"></footer>
+</body>
+</html>

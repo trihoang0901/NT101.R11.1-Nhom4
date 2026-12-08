@@ -1,0 +1,10 @@
+{
+  "name": "nt101-crypto-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ba ứng dụng mã hoá PlayFair, RSA, DES và AES cho đồ án môn An toàn mạng máy tính",
+  "scripts": {
+    "test": "node --test",
+    "start": "python -m http.server 5173"
+  }
+}

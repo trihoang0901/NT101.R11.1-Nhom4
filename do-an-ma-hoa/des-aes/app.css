@@ -1,0 +1,88 @@
+/* Bổ sung riêng cho ứng dụng DES và AES, dựa trên theme.css. */
+
+/* Thuộc tính hidden phải thắng các lớp đặt display (grid, row, stack...). */
+body[data-app="symmetric"] [hidden] { display: none !important; }
+
+.card-head { flex-wrap: wrap; }
+.fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.fieldset > legend { padding: 0; margin-bottom: 8px; }
+.fieldset .hint { margin: 0; }
+.seg { position: relative; }
+.seg-sm label { padding: 5px 10px; font-size: .82rem; }
+
+.label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.label-row > label { font-weight: 600; font-size: .88rem; color: var(--text-2); }
+.input-row { display: flex; gap: 8px; }
+.input-row .input { flex: 1; min-width: 0; }
+
+.settings { position: sticky; top: 76px; }
+@media (max-width: 960px) { .settings { position: static; } }
+.grid.tight { gap: var(--space-4); }
+/* Nhãn kết quả đối chiếu vector chuẩn có thể dài: cho xuống dòng thay vì tràn ngang. */
+#trace-check { white-space: normal; max-width: 100%; }
+
+/* ---------- Gói đầu ra ---------- */
+.packet { display: flex; flex-direction: column; gap: 6px; }
+.packet-bar { display: flex; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border); min-height: 34px; }
+.packet-seg { display: flex; flex-direction: column; justify-content: center; padding: 4px 8px; min-width: 56px; font-size: .74rem; line-height: 1.2;
+  border-right: 1px solid color-mix(in oklab, var(--border) 60%, transparent); overflow: hidden; white-space: nowrap; }
+.packet-seg:last-child { border-right: 0; }
+.packet-seg b { font-weight: 700; color: var(--text); text-overflow: ellipsis; overflow: hidden; }
+.packet-seg span { color: var(--text-3); font-family: var(--font-mono); }
+.packet-seg.magic { background: var(--surface-3); }
+.packet-seg.salt { background: color-mix(in oklab, var(--accent-2) 18%, var(--surface)); }
+.packet-seg.iv { background: color-mix(in oklab, var(--accent) 16%, var(--surface)); }
+.packet-seg.ct { background: var(--surface-2); flex: 1; }
+
+/* ---------- Kéo thả tệp ---------- */
+.dropzone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center;
+  padding: var(--space-6) var(--space-4); border: 2px dashed var(--border-strong); border-radius: var(--radius-lg);
+  background: var(--surface-2); cursor: pointer; transition: border-color .15s, background .15s; }
+.dropzone:hover, .dropzone.drag { border-color: var(--accent); background: var(--accent-soft); }
+.dropzone:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.dz-icon { font-size: 1.8rem; line-height: 1; color: var(--accent); }
+.dz-title { font-weight: 700; }
+.progress-wrap progress { width: 100%; height: 10px; accent-color: var(--accent); }
+
+/* ---------- Minh hoạ AES ---------- */
+.round-nav { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.round-nav input[type="range"] { flex: 1; min-width: 140px; accent-color: var(--accent); }
+.aes-steps { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+.aes-step { display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.aes-step .step-name { font: 700 .8rem var(--font-mono); color: var(--accent); }
+.aes-step .step-desc { font-size: .78rem; color: var(--text-3); max-width: 200px; }
+.matrix.m4 { grid-template-columns: repeat(4, auto); }
+.matrix.m4 .cell { width: 40px; height: 40px; font-size: .92rem; }
+.aes-arrow { align-self: center; color: var(--text-3); font-size: 1.2rem; }
+.round-keys { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 6px; }
+.round-keys button { width: 100%; display: flex; gap: 10px; align-items: center; text-align: left; padding: 6px 10px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: .84rem var(--font-mono); cursor: pointer; }
+.round-keys button[aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.round-keys .badge { font-family: var(--font-sans); }
+
+.table td.mono { white-space: nowrap; }
+.table th[scope="row"] { position: static; background: none; white-space: nowrap; }
+
+/* ---------- Thác lũ ---------- */
+.bits { display: flex; flex-wrap: wrap; gap: 2px; }
+.bits i { width: 9px; height: 14px; border-radius: 2px; background: var(--surface-3); }
+.bits i.on { background: var(--accent); }
+.bars { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; gap: 4px 10px; align-items: center; font-size: .82rem; }
+.bars .bar { height: 10px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.bars .bar > span { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+.bars .n { font-family: var(--font-mono); color: var(--text-2); text-align: right; }
+.av-big { font: 700 1.6rem var(--font-mono); color: var(--accent); }
+
+.page-explain { margin-top: var(--space-5); }
+.explain-body p { color: var(--text-2); }
+
+@media (max-width: 640px) {
+  .tabs { flex-wrap: wrap; }
+  .input-row { flex-wrap: wrap; }
+  .input-row .btn { flex: 1; }
+  .matrix.m4 .cell { width: 34px; height: 34px; font-size: .82rem; }
+  .aes-step .step-desc { max-width: 160px; }
+  .aes-arrow { display: none; }
+  .round-keys { grid-template-columns: 1fr; }
+  .round-keys button { font-size: .74rem; }
+}

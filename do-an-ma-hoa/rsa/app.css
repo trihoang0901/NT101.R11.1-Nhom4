@@ -1,0 +1,49 @@
+/* Bổ sung giao diện riêng cho ứng dụng RSA (dựa trên theme.css). */
+
+/* Thanh tiến độ sinh khoá */
+.progress { position: relative; height: 10px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.progress-bar { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .25s var(--ease); }
+.progress.running .progress-bar::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / .35), transparent); animation: rsa-shimmer 1.2s linear infinite; }
+@keyframes rsa-shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
+/* Thành phần khoá: số rất dài nên giới hạn chiều cao, cuộn khi cần */
+.key-kv { margin: 0; }
+.key-kv dt { display: flex; flex-direction: column; gap: 2px; }
+.key-kv dt small { font-weight: 500; font-size: .74rem; color: var(--text-3); }
+.key-kv dd { max-height: 7.2em; overflow: auto; padding: 4px 8px; border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--border); font-size: .82rem; line-height: 1.45; }
+@media (max-width: 640px) {
+  .key-kv { grid-template-columns: 1fr; }
+  .key-kv dd { margin-bottom: 6px; }
+}
+
+.pem-out { min-height: 180px; font-size: .78rem; line-height: 1.4; white-space: pre; overflow: auto; }
+.pem-select { width: auto; max-width: 60%; padding: 6px 10px; font-size: .82rem; }
+
+/* Nút chọn tệp: hiện viền tiêu điểm trên nhãn khi input ẩn được focus bằng bàn phím */
+.file-input:focus-visible + label { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Bộ chọn phân đoạn nhiều mục cuộn được trên màn hình hẹp */
+.seg { max-width: 100%; }
+
+/* Chế độ học */
+.learn-inputs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+@media (max-width: 420px) { .learn-inputs { grid-template-columns: 1fr; } }
+.steps > li h3 { font-size: .98rem; margin: 0 0 6px; }
+.steps > li p { margin: 0 0 6px; }
+.steps > li .table-wrap { margin-top: 8px; max-height: 360px; background: var(--surface); }
+.steps .math { font-family: var(--font-mono); font-size: .9rem; word-break: break-all; }
+.steps .ok-line { color: var(--ok); font-weight: 600; }
+.steps .err-line { color: var(--err); font-weight: 600; }
+.table td.num, .table th.num { text-align: right; font-family: var(--font-mono); white-space: nowrap; }
+.table tr.hl td { background: color-mix(in oklab, var(--accent) 10%, transparent); font-weight: 700; }
+.bit-1 { color: var(--accent); font-weight: 700; }
+.bit-0 { color: var(--text-3); }
+
+/* Cho phép cột lưới co lại trên màn hình hẹp (select có tuỳ chọn dài không đẩy trang tràn ngang). */
+.grid > .stack { min-width: 0; }
+@media (max-width: 640px) {
+  .steps > li { padding-left: 42px; padding-right: 10px; }
+  .steps > li .table-wrap { margin-left: -32px; }
+}

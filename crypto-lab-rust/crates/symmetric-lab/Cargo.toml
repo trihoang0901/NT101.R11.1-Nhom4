@@ -1,0 +1,19 @@
+[package]
+name = "symmetric-lab"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+egui.workspace = true
+lab-common.workspace = true
+
+# Chỉ dùng để đối chiếu chéo trong kiểm thử; phần chạy thật tự cài đặt hoàn toàn.
+[dev-dependencies]
+aes = "0.8.4"
+des = "0.8.1"
+cbc = { version = "0.1.2", features = ["alloc", "block-padding"] }
+ecb = { version = "0.1.2", features = ["alloc", "block-padding"] }
+ctr = "0.9.2"
+cipher = { version = "0.4.4", features = ["alloc", "block-padding"] }

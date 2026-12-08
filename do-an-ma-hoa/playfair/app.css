@@ -1,0 +1,71 @@
+/* Kiểu riêng cho ứng dụng PlayFair; dựa trên biến của theme.css. */
+
+/* Lớp .stack đặt display:flex nên phải ép thuộc tính hidden thắng. */
+main [hidden] { display: none !important; }
+
+.pf-opts { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: var(--space-3); align-items: end; }
+.pf-filler { text-align: center; text-transform: uppercase; font-weight: 700; }
+.pf-examples { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Ma trận khoá cỡ lớn. */
+.pf-matrix-wrap { display: flex; justify-content: center; padding: var(--space-3) 0; }
+/* Cỡ ô co theo bề rộng màn hình để ma trận không tràn ngang trên điện thoại hẹp. */
+.pf-matrix { --fit: calc((100vw - 104px) / var(--n, 5)); --sz: min(60px, var(--fit)); gap: 8px; grid-template-columns: repeat(var(--n, 5), var(--sz)); }
+.pf-matrix[data-size="6"] { --sz: min(52px, var(--fit)); gap: 7px; }
+.pf-matrix .cell { width: var(--sz); height: var(--sz); font-size: calc(var(--sz) * .36); position: relative; }
+.pf-matrix .cell.band { background: color-mix(in oklab, var(--accent) 8%, var(--surface-2)); border-style: dashed; border-color: color-mix(in oklab, var(--accent) 45%, var(--border)); }
+.pf-matrix .cell.key.band { background: color-mix(in oklab, var(--accent) 16%, var(--surface-2)); }
+.pf-matrix .cell.hl-a { background: color-mix(in oklab, var(--accent) 28%, var(--surface)); border: 2px solid var(--accent); color: var(--text); }
+.pf-matrix .cell.hl-b { background: color-mix(in oklab, var(--accent-2) 28%, var(--surface)); border: 2px solid var(--accent-2); color: var(--text); }
+.pf-matrix .cell.hl-a.hl-b {
+  background: linear-gradient(135deg, color-mix(in oklab, var(--accent) 26%, var(--surface)) 50%, color-mix(in oklab, var(--accent-2) 26%, var(--surface)) 50%);
+  border-color: var(--accent);
+}
+.pf-matrix .cell .tag {
+  position: absolute; top: 3px; right: 5px; font: 700 .58rem/1 var(--font-sans); color: var(--text-3);
+}
+.pf-matrix .cell.hl-a .tag { color: var(--accent); }
+.pf-matrix .cell.hl-b .tag { color: var(--accent-2); }
+.pf-matrix .cell.pop { animation: pf-pop .35s var(--ease); }
+@keyframes pf-pop { 0% { transform: scale(.9); } 60% { transform: scale(1.12); } 100% { transform: scale(1.06); } }
+
+.pf-legend { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-4); justify-content: center; font-size: .82rem; color: var(--text-3); }
+.pf-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.pf-swatch { width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--border); display: inline-block; }
+.pf-swatch.key { background: var(--accent-soft); }
+.pf-swatch.a { background: color-mix(in oklab, var(--accent) 22%, var(--surface)); border-color: var(--accent); }
+.pf-swatch.b { background: color-mix(in oklab, var(--accent-2) 22%, var(--surface)); border-color: var(--accent-2); }
+
+.pf-wrap-head { flex-wrap: wrap; }
+.pf-suggest .alert { font-size: .84rem; }
+
+/* Bảng từng cặp. */
+.pf-steps-card { margin-top: var(--space-5); }
+.pf-steps-head { flex-wrap: wrap; align-items: flex-start; }
+.pf-player { flex-wrap: nowrap; gap: 6px; }
+.pf-detail { margin: 0; padding: 10px 14px; border-radius: var(--radius); background: var(--surface-2); color: var(--text-2); font-size: .9rem; }
+.pf-detail strong { color: var(--text); font-family: var(--font-mono); }
+.pf-table tbody tr { cursor: pointer; }
+.pf-table tbody tr:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.pf-table tbody tr.active { background: color-mix(in oklab, var(--accent) 12%, transparent); }
+.pf-table tbody tr.active td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.pf-pair { font: 700 1rem var(--font-mono); letter-spacing: .12em; }
+.pf-pair .fill { color: var(--accent-2); text-decoration: underline dotted; text-underline-offset: 3px; }
+.pf-pos { font-family: var(--font-mono); color: var(--text-3); font-size: .8rem; white-space: nowrap; }
+.pf-empty td { color: var(--text-3); text-align: center; cursor: default; }
+
+.pf-explain { margin-top: var(--space-5); }
+.pf-explain ol { margin: 0 0 var(--space-3); padding-left: 20px; color: var(--text-2); }
+.pf-explain li { margin-bottom: 6px; }
+.pf-explain ul { margin: 6px 0 0; padding-left: 18px; }
+
+@media (max-width: 640px) {
+  .pf-matrix { --sz: min(52px, var(--fit)); gap: 6px; }
+  .pf-matrix[data-size="6"] { --sz: min(44px, var(--fit)); gap: 5px; }
+  .pf-player { width: 100%; }
+  .pf-player #play { flex: 1; }
+  .pf-table th, .pf-table td { padding: 7px 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-matrix .cell.pop { animation: none; }
+}

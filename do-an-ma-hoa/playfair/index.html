@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Mã hoá và giải mã PlayFair với ma trận khoá 5×5 hoặc 6×6, minh hoạ từng cặp chữ.">
+  <title>Mã hoá PlayFair · NT101 Crypto Lab</title>
+  <link rel="stylesheet" href="../assets/css/theme.css">
+  <link rel="stylesheet" href="app.css">
+  <script src="../assets/js/bytes.js" defer></script>
+  <script src="playfair.js" defer></script>
+  <script src="../assets/js/ui.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body data-app="playfair" data-root="../">
+  <header id="app-header"></header>
+
+  <main id="main">
+    <div class="page-head">
+      <div>
+        <span class="eyebrow">Ứng dụng 1 · Mật mã cổ điển</span>
+        <h1>Mã hoá PlayFair</h1>
+        <p>Mật mã thay thế theo từng cặp chữ trên một ma trận khoá. Gõ văn bản để xem kết quả cập nhật ngay, rồi bấm vào từng cặp để thấy quy tắc được áp dụng trên ma trận.</p>
+      </div>
+    </div>
+
+    <div class="grid grid-sidebar">
+      <!-- Bảng điều khiển -->
+      <section class="card stack" aria-labelledby="ctrl-title">
+        <div class="card-head">
+          <h2 id="ctrl-title">Bảng điều khiển</h2>
+        </div>
+
+        <div class="field">
+          <span class="label" id="mode-label">Chế độ</span>
+          <div class="seg" role="radiogroup" aria-labelledby="mode-label">
+            <input type="radio" name="mode" id="mode-enc" value="encrypt" checked>
+            <label for="mode-enc">Mã hoá</label>
+            <input type="radio" name="mode" id="mode-dec" value="decrypt">
+            <label for="mode-dec">Giải mã</label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="key">Khoá</label>
+          <input class="input" id="key" type="text" autocomplete="off" spellcheck="false" aria-describedby="key-hint key-error" value="playfair example">
+          <span class="hint" id="key-hint">Dấu tiếng Việt, khoảng trắng và ký tự lạ sẽ bị bỏ; chữ trùng chỉ giữ lần đầu.</span>
+          <span class="field-error" id="key-error" data-error-for="key" aria-live="polite"></span>
+        </div>
+
+        <div class="pf-opts">
+          <div class="field">
+            <label for="variant">Ma trận</label>
+            <select class="select" id="variant" aria-describedby="variant-hint">
+              <option value="5x5-ij" selected>5×5, gộp J vào I</option>
+              <option value="5x5-q">5×5, bỏ chữ Q</option>
+              <option value="6x6">6×6, A–Z và 0–9</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="filler">Ký tự đệm</label>
+            <input class="input mono pf-filler" id="filler" type="text" maxlength="2" autocomplete="off" spellcheck="false" value="X" aria-describedby="filler-hint filler-error">
+          </div>
+        </div>
+        <span class="hint" id="variant-hint">Ma trận 5×5 không có chữ số: chữ số trong bản rõ sẽ bị bỏ. Chọn 6×6 nếu cần giữ chữ số.</span>
+        <span class="hint" id="filler-hint">Ký tự đệm chèn giữa hai chữ giống nhau trong một cặp và thêm vào cuối khi độ dài lẻ. Nếu chính chữ đó là ký tự đệm thì dùng ký tự dự phòng <strong id="alt-filler">Q</strong>.</span>
+        <span class="field-error" data-error-for="filler" id="filler-error" aria-live="polite"></span>
+
+        <div class="field">
+          <label for="format">Trình bày kết quả</label>
+          <select class="select" id="format" aria-describedby="format-hint">
+            <option value="plain" selected>Liền khối</option>
+            <option value="pairs">Tách từng cặp</option>
+            <option value="blocks5">Khối 5 ký tự</option>
+            <option value="preserve">Giữ định dạng đầu vào</option>
+          </select>
+          <span class="hint" id="format-hint">"Giữ định dạng" đặt lại khoảng trắng, dấu câu và chữ hoa/thường của văn bản đầu vào; ký tự đệm được chèn tại chỗ, chữ ngoài bảng chữ bị bỏ, dấu tiếng Việt không khôi phục được.</span>
+        </div>
+
+        <div class="field">
+          <label for="input" id="input-label">Bản rõ</label>
+          <textarea class="textarea" id="input" spellcheck="false" aria-describedby="input-error">Hide the gold in the tree stump</textarea>
+          <span class="field-error" id="input-error" data-error-for="input" aria-live="polite"></span>
+        </div>
+
+        <div class="row">
+          <button class="btn btn-primary" id="run" type="button">Mã hoá</button>
+          <button class="btn btn-ghost" id="clear" type="button">Xoá văn bản</button>
+        </div>
+
+        <div class="field">
+          <span class="label" id="examples-label">Ví dụ mẫu</span>
+          <div class="pf-examples" role="group" aria-labelledby="examples-label">
+            <button class="btn btn-sm btn-soft" type="button" data-example="wiki">Wikipedia</button>
+            <button class="btn btn-sm btn-soft" type="button" data-example="wiki-dec">Giải mã Wikipedia</button>
+            <button class="btn btn-sm btn-soft" type="button" data-example="balloon">Chữ đôi (balloon)</button>
+            <button class="btn btn-sm btn-soft" type="button" data-example="vi">Tiếng Việt 6×6</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Ma trận và kết quả -->
+      <div class="stack">
+        <section class="card" aria-labelledby="matrix-title">
+          <div class="card-head">
+            <div>
+              <h2 id="matrix-title">Ma trận khoá</h2>
+              <div class="card-sub">Khoá sau chuẩn hoá: <code id="norm-key">—</code></div>
+            </div>
+            <span class="badge accent" id="matrix-size">5×5</span>
+          </div>
+          <div class="pf-matrix-wrap">
+            <div class="matrix pf-matrix" id="matrix" role="img" aria-label="Ma trận khoá"></div>
+          </div>
+          <ul class="pf-legend" aria-label="Chú giải màu">
+            <li><span class="pf-swatch key"></span>Chữ có trong khoá</li>
+            <li><span class="pf-swatch a"></span>Cặp vào</li>
+            <li><span class="pf-swatch b"></span>Cặp ra</li>
+          </ul>
+        </section>
+
+        <section class="card stack" aria-labelledby="result-title">
+          <div class="card-head pf-wrap-head">
+            <h2 id="result-title">Kết quả</h2>
+            <div class="output-actions">
+              <button class="btn btn-sm btn-ghost" type="button" data-copy="#output" aria-label="Sao chép kết quả"></button>
+              <button class="btn btn-sm btn-ghost" type="button" id="swap" aria-label="Đưa sang đầu vào: dùng kết quả làm đầu vào và đổi chế độ"></button>
+            </div>
+          </div>
+          <div class="alert err" id="alert" role="alert" hidden></div>
+          <div class="output" id="output" role="status" aria-live="polite" aria-atomic="true" data-placeholder="Kết quả sẽ hiện ở đây khi bạn nhập văn bản."></div>
+          <div id="suggest-box" class="stack pf-suggest" hidden>
+            <div class="row">
+              <span class="label" id="suggest-label">Bản rõ gợi ý (đã bỏ ký tự đệm)</span>
+              <span class="spacer"></span>
+              <button class="btn btn-sm btn-ghost" type="button" data-copy="#suggest" aria-label="Sao chép bản rõ gợi ý"></button>
+            </div>
+            <div class="output" id="suggest" aria-labelledby="suggest-label"></div>
+            <div class="alert warn">Đây chỉ là phỏng đoán: ứng dụng bỏ ký tự đệm kẹp giữa hai chữ giống nhau và ký tự đệm ở cuối, nên có thể bỏ nhầm một chữ thật của bản rõ.</div>
+          </div>
+          <div class="stats" aria-label="Thống kê">
+            <div class="stat"><div class="k">Chữ sau chuẩn hoá</div><div class="v" id="stat-letters">0</div></div>
+            <div class="stat"><div class="k">Số cặp</div><div class="v" id="stat-pairs">0</div></div>
+            <div class="stat"><div class="k" id="stat-fill-label">Ký tự đệm chèn</div><div class="v" id="stat-fill">0</div></div>
+          </div>
+          <dl class="kv">
+            <dt>Văn bản chuẩn hoá</dt><dd id="normalized">—</dd>
+            <dt>Sau khi tách cặp</dt><dd id="prepared">—</dd>
+          </dl>
+          <p class="hint" id="dropped" hidden></p>
+        </section>
+      </div>
+    </div>
+
+    <section class="card stack pf-steps-card" aria-labelledby="pairs-title">
+      <div class="card-head pf-steps-head">
+        <div>
+          <h2 id="pairs-title">Từng cặp chữ</h2>
+          <div class="card-sub">Bấm vào một dòng (hoặc dùng phím Enter) để tô sáng cặp vào và cặp ra trên ma trận.</div>
+        </div>
+        <div class="row pf-player" role="group" aria-label="Điều khiển phát từng bước">
+          <button class="btn btn-sm btn-ghost" type="button" id="prev" aria-label="Cặp trước">‹ Trước</button>
+          <button class="btn btn-sm btn-primary" type="button" id="play">Phát từng bước</button>
+          <button class="btn btn-sm btn-ghost" type="button" id="next" aria-label="Cặp sau">Sau ›</button>
+        </div>
+      </div>
+      <p class="pf-detail" id="pair-detail" aria-live="polite">Chưa chọn cặp nào.</p>
+      <div class="table-wrap">
+        <table class="table pf-table">
+          <thead>
+            <tr><th scope="col">#</th><th scope="col">Cặp vào</th><th scope="col">Vị trí</th><th scope="col">Quy tắc</th><th scope="col">Cặp ra</th></tr>
+          </thead>
+          <tbody id="pairs-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <details class="explain pf-explain">
+      <summary>Giải thích thuật toán</summary>
+      <ol>
+        <li><strong>Tạo ma trận khoá.</strong> Viết các chữ của khoá (bỏ dấu, viết hoa, bỏ chữ trùng) vào ma trận theo từng hàng, rồi điền nốt các chữ còn lại của bảng chữ theo thứ tự. Ma trận 5×5 chỉ chứa 25 chữ nên phải gộp J vào I (hoặc bỏ Q); ma trận 6×6 chứa đủ 26 chữ cái và 10 chữ số.</li>
+        <li><strong>Tách cặp.</strong> Chia bản rõ thành từng cặp hai chữ. Nếu hai chữ trong một cặp giống nhau thì chèn ký tự đệm (mặc định X) vào giữa; nếu số chữ lẻ thì thêm ký tự đệm ở cuối.</li>
+        <li><strong>Mã hoá từng cặp.</strong>
+          <ul>
+            <li><em>Cùng hàng:</em> thay mỗi chữ bằng chữ bên phải nó (vòng về đầu hàng). Giải mã thì lấy chữ bên trái.</li>
+            <li><em>Cùng cột:</em> thay mỗi chữ bằng chữ ngay dưới nó (vòng về đầu cột). Giải mã thì lấy chữ bên trên.</li>
+            <li><em>Hình chữ nhật:</em> hai chữ là hai góc đối của một hình chữ nhật; thay mỗi chữ bằng góc cùng hàng với nó ở cột của chữ kia. Quy tắc này tự đảo ngược nên giải mã làm giống hệt.</li>
+          </ul>
+        </li>
+        <li><strong>Giải mã</strong> áp dụng quy tắc ngược và thu được bản rõ vẫn còn ký tự đệm; người đọc phải tự bỏ chúng dựa vào ngữ cảnh.</li>
+      </ol>
+      <p class="hint">PlayFair che được tần suất từng chữ đơn lẻ nhưng vẫn lộ tần suất cặp chữ, nên dễ bị phá bằng phân tích tần suất bộ đôi khi có đủ bản mã. Ứng dụng chỉ phục vụ học tập.</p>
+    </details>
+  </main>
+
+  <footer id="app-footer"></footer>
+</body>
+</html>

@@ -1,0 +1,10 @@
+[package]
+name = "playfair-lab"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+egui.workspace = true
+lab-common.workspace = true

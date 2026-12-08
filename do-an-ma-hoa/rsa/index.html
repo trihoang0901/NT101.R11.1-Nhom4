@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Ứng dụng minh hoạ mã hoá RSA: sinh khoá bằng Miller-Rabin, đệm OAEP-SHA256 và PKCS#1 v1.5, xuất nhập PEM, chế độ học từng bước.">
+  <title>Mã hoá RSA · NT101 Crypto Lab</title>
+  <link rel="stylesheet" href="../assets/css/theme.css">
+  <link rel="stylesheet" href="app.css">
+  <script src="../assets/js/bytes.js" defer></script>
+  <script src="../assets/js/sha256.js" defer></script>
+  <script src="rsa.js" defer></script>
+  <script src="../assets/js/ui.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body data-app="rsa" data-root="../">
+  <header id="app-header"></header>
+
+  <main id="main">
+    <div class="page-head">
+      <div>
+        <span class="eyebrow">Ứng dụng 2 · Mật mã khoá công khai</span>
+        <h1>Mã hoá RSA</h1>
+        <p>Sinh cặp khoá bằng kiểm tra nguyên tố Miller-Rabin, mã hoá với đệm OAEP-SHA256 hoặc PKCS#1 v1.5 theo RFC 8017, xuất nhập khoá PEM và học từng phép tính với số nhỏ.</p>
+      </div>
+      <span class="badge accent" id="key-badge" aria-live="polite">Chưa có khoá</span>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Chức năng RSA" id="rsa-tabs">
+      <button class="tab" role="tab" type="button" id="tab-keygen" aria-controls="panel-keygen" aria-selected="true">Sinh khoá</button>
+      <button class="tab" role="tab" type="button" id="tab-crypt" aria-controls="panel-crypt" aria-selected="false">Mã hoá / Giải mã</button>
+      <button class="tab" role="tab" type="button" id="tab-learn" aria-controls="panel-learn" aria-selected="false">Chế độ học</button>
+    </div>
+
+    <!-- ===================== Tab Sinh khoá ===================== -->
+    <section class="tab-panel" id="panel-keygen" role="tabpanel" aria-labelledby="tab-keygen">
+      <div class="grid grid-sidebar">
+        <div class="stack">
+          <form class="card stack" id="gen-form" novalidate>
+            <div class="card-head">
+              <div>
+                <h2>Tạo cặp khoá mới</h2>
+                <p class="card-sub">Chạy hoàn toàn trong trình duyệt, không gửi dữ liệu đi đâu.</p>
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="label" id="bits-label">Độ dài modulo n</span>
+              <div class="seg" role="radiogroup" aria-labelledby="bits-label">
+                <input type="radio" name="bits" id="bits-512" value="512"><label for="bits-512">512</label>
+                <input type="radio" name="bits" id="bits-1024" value="1024"><label for="bits-1024">1024</label>
+                <input type="radio" name="bits" id="bits-2048" value="2048" checked><label for="bits-2048">2048</label>
+                <input type="radio" name="bits" id="bits-3072" value="3072"><label for="bits-3072">3072</label>
+                <input type="radio" name="bits" id="bits-4096" value="4096"><label for="bits-4096">4096</label>
+              </div>
+              <span class="hint" id="bits-hint">2048 bit là mức tối thiểu khuyến nghị hiện nay.</span>
+            </div>
+
+            <div class="alert warn" id="bits-warn" hidden></div>
+
+            <div class="field">
+              <label for="gen-e">Số mũ công khai e <span class="hint">số lẻ, ≥ 3</span></label>
+              <input class="input mono" id="gen-e" name="e" value="65537" inputmode="numeric" autocomplete="off" aria-describedby="gen-e-error">
+              <span class="field-error" id="gen-e-error" data-error-for="gen-e"></span>
+            </div>
+
+            <div class="row">
+              <button class="btn btn-primary" type="submit" id="gen-btn">Sinh khoá</button>
+              <button class="btn btn-ghost" type="button" id="gen-cancel" hidden>Huỷ</button>
+            </div>
+
+            <div class="gen-progress" id="gen-progress-wrap" hidden>
+              <div class="progress" id="gen-progress" role="progressbar" aria-label="Tiến độ sinh khoá" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <span class="progress-bar" id="gen-progress-bar"></span>
+              </div>
+            </div>
+            <p class="hint" id="gen-status" role="status" aria-live="polite"></p>
+          </form>
+
+          <form class="card stack" id="import-form" novalidate>
+            <div class="card-head">
+              <div>
+                <h2>Nhập khoá PEM</h2>
+                <p class="card-sub">Hỗ trợ RSA PUBLIC KEY, PUBLIC KEY, RSA PRIVATE KEY và PRIVATE KEY (không mật khẩu).</p>
+              </div>
+            </div>
+            <div class="field">
+              <label for="import-pem">Dán nội dung PEM</label>
+              <textarea class="textarea mono" id="import-pem" rows="6" spellcheck="false" placeholder="-----BEGIN PRIVATE KEY-----&#10;...&#10;-----END PRIVATE KEY-----" aria-describedby="import-pem-error"></textarea>
+              <span class="field-error" id="import-pem-error" data-error-for="import-pem"></span>
+            </div>
+            <div class="row">
+              <button class="btn btn-soft" type="submit" id="import-btn">Nhập khoá</button>
+              <input class="sr-only file-input" type="file" id="import-file" accept=".pem,.key,.pub,.txt,text/plain">
+              <label class="btn btn-ghost" for="import-file">Chọn tệp .pem</label>
+            </div>
+          </form>
+        </div>
+
+        <div class="stack">
+          <div class="card stack" id="key-card">
+            <div class="card-head">
+              <div>
+                <h2>Khoá hiện tại</h2>
+                <p class="card-sub" id="key-source">Chưa có khoá. Hãy sinh khoá mới hoặc nhập khoá PEM.</p>
+              </div>
+            </div>
+
+            <div class="stats" id="key-stats" hidden>
+              <div class="stat"><div class="k">Số bit của n</div><div class="v" id="stat-bits">–</div></div>
+              <div class="stat"><div class="k">Thời gian sinh</div><div class="v" id="stat-time">–</div></div>
+              <div class="stat"><div class="k">Ứng viên đã thử</div><div class="v" id="stat-cands">–</div></div>
+              <div class="stat"><div class="k">Loại khoá</div><div class="v" id="stat-type">–</div></div>
+            </div>
+
+            <details class="explain key-details" id="key-details" open hidden>
+              <summary>Các thành phần của khoá (số thập phân)</summary>
+              <dl class="kv key-kv" id="key-kv"></dl>
+              <p class="hint" id="key-note"></p>
+            </details>
+          </div>
+
+          <div class="grid grid-2" id="pem-grid" hidden>
+            <div class="card stack">
+              <div class="card-head">
+                <h3>Khoá công khai</h3>
+                <select class="select pem-select" id="pub-format" aria-label="Định dạng khoá công khai">
+                  <option value="spki">SPKI (PUBLIC KEY)</option>
+                  <option value="pkcs1">PKCS#1 (RSA PUBLIC KEY)</option>
+                </select>
+              </div>
+              <label class="sr-only" for="pem-public">PEM khoá công khai</label>
+              <textarea class="textarea mono pem-out" id="pem-public" rows="8" readonly spellcheck="false"></textarea>
+              <div class="output-actions">
+                <button class="btn btn-sm btn-ghost" type="button" data-copy="#pem-public" aria-label="Sao chép khoá công khai"></button>
+                <button class="btn btn-sm btn-ghost" type="button" id="dl-public" aria-label="Tải về khoá công khai"></button>
+              </div>
+            </div>
+            <div class="card stack">
+              <div class="card-head">
+                <h3>Khoá bí mật</h3>
+                <select class="select pem-select" id="priv-format" aria-label="Định dạng khoá bí mật">
+                  <option value="pkcs8">PKCS#8 (PRIVATE KEY)</option>
+                  <option value="pkcs1">PKCS#1 (RSA PRIVATE KEY)</option>
+                </select>
+              </div>
+              <label class="sr-only" for="pem-private">PEM khoá bí mật</label>
+              <textarea class="textarea mono pem-out" id="pem-private" rows="8" readonly spellcheck="false"></textarea>
+              <div class="output-actions">
+                <button class="btn btn-sm btn-ghost" type="button" data-copy="#pem-private" aria-label="Sao chép khoá bí mật"></button>
+                <button class="btn btn-sm btn-ghost" type="button" id="dl-private" aria-label="Tải về khoá bí mật"></button>
+              </div>
+              <p class="hint">Không chia sẻ khoá bí mật. Khoá sinh ở đây chỉ phục vụ học tập.</p>
+            </div>
+          </div>
+
+          <details class="explain">
+            <summary>Giải thích thuật toán: sinh khoá RSA</summary>
+            <ol>
+              <li>Chọn ngẫu nhiên hai số nguyên tố p, q dài bằng nửa số bit của n. Hai bit cao nhất được đặt bằng 1 để tích n có đúng số bit yêu cầu; ứng viên được lọc nhanh bằng phép chia thử cho các số nguyên tố nhỏ hơn 2000, rồi kiểm tra bằng Miller-Rabin 40 vòng với cơ sở ngẫu nhiên (xác suất nhận nhầm hợp số không quá 4<sup>−40</sup>).</li>
+              <li>Yêu cầu p ≠ q và |p − q| &gt; 2<sup>bits/2 − 100</sup> để chống phân tích Fermat; yêu cầu gcd(e, p − 1) = gcd(e, q − 1) = 1.</li>
+              <li>Tính n = p·q, λ(n) = lcm(p − 1, q − 1) và d = e<sup>−1</sup> mod λ(n) bằng thuật toán Euclid mở rộng (FIPS 186-5). Giá trị d theo φ(n) = (p − 1)(q − 1) cũng giải mã đúng và được hiển thị để so sánh.</li>
+              <li>Các tham số CRT: dP = d mod (p − 1), dQ = d mod (q − 1), qInv = q<sup>−1</sup> mod p giúp giải mã nhanh khoảng 3 đến 4 lần.</li>
+              <li>Khoá được lưu theo cấu trúc ASN.1 của RFC 8017 (PKCS#1), RFC 5280 (SPKI) và RFC 5208 (PKCS#8), mã hoá DER rồi Base64 thành PEM.</li>
+            </ol>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== Tab Mã hoá / Giải mã ===================== -->
+    <section class="tab-panel" id="panel-crypt" role="tabpanel" aria-labelledby="tab-crypt" hidden>
+      <div class="alert info" id="crypt-nokey">
+        <span>Chưa có khoá. Hãy sinh hoặc nhập khoá ở tab Sinh khoá, hoặc
+          <button class="btn btn-sm btn-soft" type="button" id="crypt-quickgen">sinh nhanh khoá 2048 bit</button></span>
+      </div>
+
+      <div class="grid grid-sidebar">
+        <form class="card stack" id="crypt-form" novalidate>
+          <div class="field">
+            <span class="label" id="mode-label">Thao tác</span>
+            <div class="seg" role="radiogroup" aria-labelledby="mode-label">
+              <input type="radio" name="mode" id="mode-enc" value="encrypt" checked><label for="mode-enc">Mã hoá</label>
+              <input type="radio" name="mode" id="mode-dec" value="decrypt"><label for="mode-dec">Giải mã</label>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="label" id="pad-label">Kiểu đệm</span>
+            <div class="seg" role="radiogroup" aria-labelledby="pad-label">
+              <input type="radio" name="padding" id="pad-oaep" value="oaep" checked><label for="pad-oaep">OAEP-SHA256 (khuyến nghị)</label>
+              <input type="radio" name="padding" id="pad-pkcs1" value="pkcs1"><label for="pad-pkcs1">PKCS#1 v1.5</label>
+              <input type="radio" name="padding" id="pad-raw" value="raw"><label for="pad-raw">RSA thuần</label>
+            </div>
+          </div>
+
+          <div class="alert warn" id="pad-warn" hidden></div>
+
+          <div class="field">
+            <span class="label" id="fmt-label">Định dạng bản mã</span>
+            <div class="seg" role="radiogroup" aria-labelledby="fmt-label">
+              <input type="radio" name="cfmt" id="fmt-b64" value="base64" checked><label for="fmt-b64">Base64</label>
+              <input type="radio" name="cfmt" id="fmt-hex" value="hex"><label for="fmt-hex">Hex</label>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="crypt-in" id="crypt-in-label">Thông điệp (UTF-8)</label>
+            <textarea class="textarea" id="crypt-in" rows="6" spellcheck="false" aria-describedby="crypt-in-error crypt-limit"></textarea>
+            <span class="field-error" id="crypt-in-error" data-error-for="crypt-in"></span>
+            <span class="hint" id="crypt-limit"></span>
+          </div>
+
+          <div class="row">
+            <button class="btn btn-primary" type="submit" id="crypt-run">Mã hoá</button>
+            <button class="btn btn-ghost" type="button" id="crypt-sample">Điền ví dụ</button>
+          </div>
+        </form>
+
+        <div class="stack">
+          <div class="card stack">
+            <div class="card-head">
+              <h2 id="crypt-out-title">Kết quả</h2>
+              <div class="output-actions">
+                <button class="btn btn-sm btn-ghost" type="button" data-copy="#crypt-out" aria-label="Sao chép kết quả"></button>
+                <button class="btn btn-sm btn-ghost" type="button" id="crypt-swap" aria-label="Hoán đổi: đưa kết quả sang ô đầu vào và đổi thao tác"></button>
+              </div>
+            </div>
+            <div class="output" id="crypt-out" role="region" aria-live="polite" aria-labelledby="crypt-out-title" data-placeholder="Kết quả mã hoá hoặc giải mã sẽ hiện ở đây."></div>
+            <div class="alert err" id="crypt-error" role="alert" hidden></div>
+            <div class="stats">
+              <div class="stat"><div class="k">Byte tối đa mỗi khối</div><div class="v" id="cs-limit">–</div></div>
+              <div class="stat"><div class="k">Số khối</div><div class="v" id="cs-blocks">–</div></div>
+              <div class="stat"><div class="k">Kích thước khối mã k</div><div class="v" id="cs-k">–</div></div>
+              <div class="stat"><div class="k">Thời gian</div><div class="v" id="cs-time">–</div></div>
+            </div>
+          </div>
+
+          <details class="explain">
+            <summary>Giải thích thuật toán: mã hoá và đệm</summary>
+            <p>RSA mã hoá số nguyên m &lt; n thành c = m<sup>e</sup> mod n và giải mã m = c<sup>d</sup> mod n (ở đây dùng định lý số dư Trung Hoa với p, q để tăng tốc). Thông điệp được chuyển thành byte UTF-8, đệm, rồi đổi sang số nguyên.</p>
+            <ul>
+              <li><strong>OAEP-SHA256</strong> (RFC 8017 §7.1): khối EM = 0x00 ‖ maskedSeed ‖ maskedDB, với DB = SHA-256(nhãn) ‖ 0x00… ‖ 0x01 ‖ M và mặt nạ sinh bởi MGF1-SHA256 từ seed ngẫu nhiên 32 byte. Mỗi khối chứa tối đa k − 2·32 − 2 byte; bản mã ngẫu nhiên hoá và an toàn trước tấn công bản mã chọn lọc.</li>
+              <li><strong>PKCS#1 v1.5</strong> (RFC 8017 §7.2): EM = 0x00 ‖ 0x02 ‖ PS ‖ 0x00 ‖ M với PS ít nhất 8 byte ngẫu nhiên khác 0, tối đa k − 11 byte. Dễ bị tấn công Bleichenbacher nếu lộ lỗi đệm, chỉ nên dùng để tương thích.</li>
+              <li><strong>RSA thuần</strong>: mã hoá trực tiếp, tất định, mỗi khối tối đa k − 1 byte. Cùng thông điệp luôn cho cùng bản mã và có tính đồng cấu nhân nên không an toàn.</li>
+            </ul>
+            <p>Thông điệp dài được chia thành nhiều khối; bản mã mỗi khối dài đúng k byte (độ dài của n) và được nối liền. Khi giải mã thất bại, ứng dụng chỉ báo lỗi chung để không tiết lộ thông tin cho kẻ tấn công.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== Tab Chế độ học ===================== -->
+    <section class="tab-panel" id="panel-learn" role="tabpanel" aria-labelledby="tab-learn" hidden>
+      <div class="grid grid-sidebar">
+        <div class="stack">
+          <form class="card stack" id="learn-form" novalidate>
+            <div class="card-head">
+              <div>
+                <h2>Tự chọn p, q, e</h2>
+                <p class="card-sub">Số nhỏ (dưới 10<sup>12</sup>) để quan sát từng phép tính.</p>
+              </div>
+            </div>
+            <div class="field">
+              <label for="learn-example">Ví dụ có sẵn</label>
+              <select class="select" id="learn-example">
+                <option value="">Tự nhập…</option>
+                <option value="61,53,17" selected>p = 61, q = 53, e = 17 (ví dụ kinh điển)</option>
+                <option value="17,11,7">p = 17, q = 11, e = 7 (sách Stallings)</option>
+                <option value="3,11,3">p = 3, q = 11, e = 3 (rất nhỏ)</option>
+                <option value="1009,2003,65537">p = 1009, q = 2003, e = 65537</option>
+              </select>
+            </div>
+            <div class="learn-inputs">
+              <div class="field">
+                <label for="learn-p">p</label>
+                <input class="input mono" id="learn-p" value="61" inputmode="numeric" autocomplete="off" aria-describedby="learn-p-error">
+                <span class="field-error" id="learn-p-error" data-error-for="learn-p"></span>
+              </div>
+              <div class="field">
+                <label for="learn-q">q</label>
+                <input class="input mono" id="learn-q" value="53" inputmode="numeric" autocomplete="off" aria-describedby="learn-q-error">
+                <span class="field-error" id="learn-q-error" data-error-for="learn-q"></span>
+              </div>
+              <div class="field">
+                <label for="learn-e">e</label>
+                <input class="input mono" id="learn-e" value="17" inputmode="numeric" autocomplete="off" aria-describedby="learn-e-error">
+                <span class="field-error" id="learn-e-error" data-error-for="learn-e"></span>
+              </div>
+            </div>
+            <button class="btn btn-primary" type="submit" id="learn-run">Tính khoá từng bước</button>
+          </form>
+
+          <form class="card stack" id="learn-msg-form" novalidate>
+            <div class="card-head">
+              <div>
+                <h2>Mã hoá một số</h2>
+                <p class="card-sub">Nhập số nguyên m &lt; n hoặc đúng một ký tự (dùng mã Unicode của ký tự).</p>
+              </div>
+            </div>
+            <div class="field">
+              <label for="learn-m">Thông điệp m</label>
+              <input class="input mono" id="learn-m" value="65" autocomplete="off" aria-describedby="learn-m-error">
+              <span class="field-error" id="learn-m-error" data-error-for="learn-m"></span>
+            </div>
+            <div class="row">
+              <button class="btn btn-primary" type="submit" id="learn-enc-btn">Mã hoá rồi giải mã</button>
+              <button class="btn btn-ghost" type="button" id="learn-m-sample">Ví dụ: chữ “A”</button>
+            </div>
+          </form>
+
+          <details class="explain">
+            <summary>Giải thích thuật toán: Euclid mở rộng và bình phương và nhân</summary>
+            <p><strong>Euclid mở rộng</strong> duy trì các dòng (r, s, t) với bất biến r = s·λ(n) + t·e. Mỗi bước lấy thương q = ⌊r<sub>i−1</sub> / r<sub>i</sub>⌋ và tính dòng mới bằng dòng trước trừ q lần dòng hiện tại. Khi r = 1 thì 1 ≡ t·e (mod λ(n)) nên d = t mod λ(n).</p>
+            <p><strong>Bình phương và nhân</strong> duyệt các bit của số mũ từ trái sang phải: mỗi bit bình phương kết quả, nếu bit bằng 1 thì nhân thêm với cơ số, luôn lấy dư theo n. Số phép nhân chỉ tỉ lệ với số bit của số mũ thay vì giá trị của nó.</p>
+            <p>φ(n) = (p − 1)(q − 1) và λ(n) = lcm(p − 1, q − 1); vì λ(n) chia hết φ(n) nên cả d theo λ và d theo φ đều giải mã đúng, nhưng d theo λ nhỏ hơn hoặc bằng.</p>
+          </details>
+        </div>
+
+        <div class="stack">
+          <p class="sr-only" id="learn-status" role="status" aria-live="polite"></p>
+          <div class="card stack">
+            <div class="card-head"><h2>Các bước dựng khoá</h2></div>
+            <div class="alert err" id="learn-error" role="alert" hidden></div>
+            <ol class="steps" id="learn-steps"></ol>
+          </div>
+          <div class="card stack" id="learn-enc-card" hidden>
+            <div class="card-head"><h2>Mã hoá và giải mã</h2></div>
+            <div class="alert err" id="learn-enc-error" role="alert" hidden></div>
+            <ol class="steps" id="learn-enc-steps"></ol>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="app-footer"></footer>
+</body>
+</html>

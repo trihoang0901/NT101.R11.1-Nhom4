@@ -1,0 +1,18 @@
+[package]
+name = "rsa-lab"
+description = "Ứng dụng RSA: sinh khoá Miller-Rabin, đệm OAEP/PKCS#1 v1.5, chữ ký số, ASN.1 DER/PEM và chế độ học từng bước."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+egui.workspace = true
+lab-common.workspace = true
+num-bigint = "0.4.6"
+num-traits = "0.2.19"
+num-integer = "0.1.46"
+
+[dev-dependencies]
+rsa = { version = "0.9.8", features = ["getrandom"] }
+sha2 = { version = "0.10.9", features = ["oid"] }

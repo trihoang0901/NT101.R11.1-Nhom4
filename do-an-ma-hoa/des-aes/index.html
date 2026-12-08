@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Mã hoá và giải mã với DES, 3DES, AES-128/192/256 ở các chế độ ECB, CBC, CTR; minh hoạ từng vòng và so sánh DES với AES.">
+  <title>Mã hoá DES và AES · NT101 Crypto Lab</title>
+  <link rel="stylesheet" href="../assets/css/theme.css">
+  <link rel="stylesheet" href="app.css">
+  <script src="../assets/js/bytes.js" defer></script>
+  <script src="../assets/js/sha256.js" defer></script>
+  <script src="des.js" defer></script>
+  <script src="aes.js" defer></script>
+  <script src="modes.js" defer></script>
+  <script src="../assets/js/ui.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body data-app="symmetric" data-root="../">
+  <header id="app-header"></header>
+
+  <main id="main">
+    <div class="page-head">
+      <div>
+        <span class="eyebrow">Ứng dụng 3 · Mã khối đối xứng</span>
+        <h1>Mã hoá với DES và AES</h1>
+        <p>Mã hoá văn bản và tệp bằng DES, 3DES hoặc AES ở chế độ ECB, CBC, CTR với đệm PKCS #7; xem trạng thái thay đổi qua từng vòng và so sánh hai chuẩn.</p>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Chức năng" id="main-tabs">
+      <button class="tab" type="button" role="tab" id="tab-text" aria-controls="p-text" aria-selected="true">Văn bản</button>
+      <button class="tab" type="button" role="tab" id="tab-file" aria-controls="p-file" aria-selected="false">Tệp</button>
+      <button class="tab" type="button" role="tab" id="tab-trace" aria-controls="p-trace" aria-selected="false">Minh hoạ từng vòng</button>
+      <button class="tab" type="button" role="tab" id="tab-compare" aria-controls="p-compare" aria-selected="false">So sánh DES và AES</button>
+    </div>
+
+    <!-- Thiết lập dùng chung cho tab Văn bản và Tệp -->
+    <div class="grid grid-sidebar" id="crypto-layout">
+      <aside class="card stack settings" id="settings" aria-labelledby="settings-title">
+        <div class="card-head">
+          <div>
+            <h2 id="settings-title">Thiết lập</h2>
+            <div class="card-sub">Áp dụng cho cả văn bản và tệp.</div>
+          </div>
+        </div>
+
+        <fieldset class="fieldset">
+          <legend class="label">Thuật toán</legend>
+          <div class="seg">
+            <input type="radio" name="algo" id="algo-des" value="des"><label for="algo-des">DES</label>
+            <input type="radio" name="algo" id="algo-3des" value="3des"><label for="algo-3des">3DES</label>
+            <input type="radio" name="algo" id="algo-aes128" value="aes128" checked><label for="algo-aes128">AES-128</label>
+            <input type="radio" name="algo" id="algo-aes192" value="aes192"><label for="algo-aes192">AES-192</label>
+            <input type="radio" name="algo" id="algo-aes256" value="aes256"><label for="algo-aes256">AES-256</label>
+          </div>
+          <p class="hint" id="algo-info"></p>
+        </fieldset>
+
+        <fieldset class="fieldset">
+          <legend class="label">Chế độ hoạt động</legend>
+          <div class="seg">
+            <input type="radio" name="mode" id="mode-ecb" value="ECB"><label for="mode-ecb">ECB</label>
+            <input type="radio" name="mode" id="mode-cbc" value="CBC" checked><label for="mode-cbc">CBC</label>
+            <input type="radio" name="mode" id="mode-ctr" value="CTR"><label for="mode-ctr">CTR</label>
+          </div>
+          <p class="hint" id="mode-info"></p>
+          <div class="alert warn" id="ecb-warn" role="note" hidden>
+            ECB mã hoá các khối bản rõ giống nhau thành các khối bản mã giống nhau nên làm lộ mẫu dữ liệu (ví dụ hình ảnh vẫn nhìn ra đường nét). Chỉ nên dùng để học, không dùng cho dữ liệu thật.
+          </div>
+        </fieldset>
+
+        <fieldset class="fieldset">
+          <legend class="label">Nguồn khoá</legend>
+          <div class="seg">
+            <input type="radio" name="keysrc" id="keysrc-hex" value="hex" checked><label for="keysrc-hex">Khoá hex</label>
+            <input type="radio" name="keysrc" id="keysrc-pw" value="pw"><label for="keysrc-pw">Mật khẩu (PBKDF2)</label>
+          </div>
+        </fieldset>
+
+        <div class="stack" id="key-hex-group">
+          <div class="field">
+            <label for="key-hex">Khoá (hex) <span class="hint" id="key-len-hint"></span></label>
+            <div class="input-row">
+              <input class="input mono" id="key-hex" type="text" autocomplete="off" spellcheck="false" aria-describedby="key-hex-error key-len-hint">
+              <button class="btn btn-soft" type="button" id="key-gen">Sinh ngẫu nhiên</button>
+            </div>
+            <div class="field-error" id="key-hex-error" data-error-for="key-hex"></div>
+          </div>
+          <div class="alert warn" id="key-warn" role="status" hidden></div>
+        </div>
+
+        <div class="stack" id="key-pw-group" hidden>
+          <div class="field">
+            <label for="password">Mật khẩu</label>
+            <div class="input-row">
+              <input class="input" id="password" type="password" autocomplete="off" aria-describedby="password-error">
+              <button class="btn btn-ghost" type="button" id="pw-toggle" aria-pressed="false" aria-controls="password">Hiện</button>
+            </div>
+            <div class="field-error" id="password-error" data-error-for="password"></div>
+          </div>
+          <div class="field">
+            <label for="iterations">Số vòng PBKDF2-HMAC-SHA256</label>
+            <input class="input mono" id="iterations" type="number" inputmode="numeric" min="1" max="2000000" step="1" value="100000" aria-describedby="iterations-error iterations-hint">
+            <div class="field-error" id="iterations-error" data-error-for="iterations"></div>
+            <p class="hint" id="iterations-hint">Từ 1 đến 2.000.000. Muối ngẫu nhiên 16 byte và số vòng được ghi vào đầu gói, nên khi giải mã chỉ cần nhập đúng mật khẩu.</p>
+          </div>
+        </div>
+
+        <details class="explain">
+          <summary>Định dạng gói đầu ra</summary>
+          <p class="hint">Khoá hex: <code>IV ‖ bản mã</code>. Ở ECB không có IV nên gói chỉ là bản mã.</p>
+          <p class="hint">Mật khẩu: <code>"PBK" ‖ 0x01 ‖ số vòng (4 byte) ‖ muối (16 byte) ‖ IV ‖ bản mã</code>. Ba byte "PBK" và byte phiên bản 0x01 giúp nhận diện định dạng.</p>
+          <p class="hint">IV dài bằng một khối: 8 byte với DES/3DES, 16 byte với AES. Với CTR, IV là giá trị bộ đếm ban đầu. Giải mã tự tách các phần này ra.</p>
+        </details>
+      </aside>
+
+      <div class="stack">
+        <section class="tab-panel" id="p-text" role="tabpanel" aria-labelledby="tab-text">
+          <div class="card stack">
+            <div class="card-head">
+              <div>
+                <h2>Mã hoá văn bản</h2>
+                <div class="card-sub">Mã hoá ra gói hex hoặc Base64; giải mã nhận lại gói đó.</div>
+              </div>
+              <button class="btn btn-sm btn-soft" type="button" id="text-sample">Điền ví dụ</button>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label for="text-input">Đầu vào</label>
+                <div class="seg seg-sm" role="radiogroup" aria-label="Định dạng đầu vào">
+                  <input type="radio" name="in-fmt" id="infmt-text" value="text" checked><label for="infmt-text">Văn bản</label>
+                  <input type="radio" name="in-fmt" id="infmt-hex" value="hex"><label for="infmt-hex">Hex</label>
+                  <input type="radio" name="in-fmt" id="infmt-b64" value="base64"><label for="infmt-b64">Base64</label>
+                </div>
+              </div>
+              <textarea class="textarea mono" id="text-input" spellcheck="false" aria-describedby="text-input-error text-input-info" placeholder="Nhập bản rõ để mã hoá, hoặc gói bản mã (hex/Base64) để giải mã."></textarea>
+              <div class="field-error" id="text-input-error" data-error-for="text-input"></div>
+              <p class="hint" id="text-input-info">0 byte</p>
+            </div>
+
+            <div class="row">
+              <span class="label" id="outfmt-label">Bản mã đầu ra</span>
+              <div class="seg seg-sm" role="radiogroup" aria-labelledby="outfmt-label">
+                <input type="radio" name="out-fmt" id="outfmt-hex" value="hex" checked><label for="outfmt-hex">Hex</label>
+                <input type="radio" name="out-fmt" id="outfmt-b64" value="base64"><label for="outfmt-b64">Base64</label>
+              </div>
+            </div>
+
+            <div class="row">
+              <button class="btn btn-primary" type="button" id="btn-encrypt">Mã hoá</button>
+              <button class="btn btn-soft" type="button" id="btn-decrypt">Giải mã</button>
+            </div>
+
+            <div class="alert" id="text-alert" role="alert" hidden></div>
+
+            <div class="field">
+              <div class="label-row">
+                <span class="label" id="text-output-label">Kết quả</span>
+                <div class="output-actions">
+                  <button class="btn btn-sm btn-ghost" type="button" data-copy="#text-output" aria-label="Sao chép kết quả"></button>
+                  <button class="btn btn-sm btn-ghost" type="button" id="btn-swap"></button>
+                </div>
+              </div>
+              <div class="output" id="text-output" role="status" aria-live="polite" aria-labelledby="text-output-label" data-placeholder="Kết quả sẽ hiện ở đây."></div>
+            </div>
+
+            <div class="stats" id="text-stats" aria-live="polite">
+              <div class="stat"><div class="k">Thời gian</div><div class="v" id="stat-time">—</div></div>
+              <div class="stat"><div class="k">Đầu vào</div><div class="v" id="stat-in">—</div></div>
+              <div class="stat"><div class="k">Đầu ra</div><div class="v" id="stat-out">—</div></div>
+            </div>
+
+            <div id="text-packet" class="packet" hidden></div>
+            <dl class="kv" id="text-meta" hidden></dl>
+          </div>
+        </section>
+
+        <section class="tab-panel" id="p-file" role="tabpanel" aria-labelledby="tab-file" hidden>
+          <div class="card stack">
+            <div class="card-head">
+              <div>
+                <h2>Mã hoá tệp</h2>
+                <div class="card-sub" id="file-limit-hint"></div>
+              </div>
+            </div>
+
+            <label class="dropzone" id="dropzone" for="file-input">
+              <input type="file" id="file-input" class="sr-only" aria-describedby="file-info">
+              <span class="dz-icon" aria-hidden="true">⇪</span>
+              <span class="dz-title">Kéo thả tệp vào đây hoặc bấm để chọn tệp</span>
+              <span class="hint">Tệp được xử lý ngay trong trình duyệt, không gửi đi đâu.</span>
+            </label>
+            <p class="hint" id="file-info" aria-live="polite">Chưa chọn tệp.</p>
+
+            <div class="row">
+              <button class="btn btn-primary" type="button" id="file-encrypt" disabled>Mã hoá và tải về .enc</button>
+              <button class="btn btn-soft" type="button" id="file-decrypt" disabled>Giải mã và tải về</button>
+            </div>
+
+            <div class="progress-wrap" id="file-progress-wrap" hidden>
+              <progress id="file-progress" max="100" value="0" aria-labelledby="file-status"></progress>
+            </div>
+            <p class="hint" id="file-status" role="status" aria-live="polite"></p>
+            <div class="alert" id="file-alert" role="alert" hidden></div>
+            <div id="file-packet" class="packet" hidden></div>
+            <dl class="kv" id="file-meta" hidden></dl>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <section class="tab-panel" id="p-trace" role="tabpanel" aria-labelledby="tab-trace" hidden>
+      <div class="card stack">
+        <div class="card-head">
+          <div>
+            <h2>Minh hoạ từng vòng trên một khối</h2>
+            <div class="card-sub">Mã hoá đúng một khối (không đệm, không chế độ) và xem mọi giá trị trung gian.</div>
+          </div>
+          <button class="btn btn-sm btn-soft" type="button" id="trace-fips">Nạp ví dụ FIPS</button>
+        </div>
+
+        <fieldset class="fieldset">
+          <legend class="label">Thuật toán</legend>
+          <div class="seg">
+            <input type="radio" name="trace-algo" id="tralgo-des" value="des"><label for="tralgo-des">DES</label>
+            <input type="radio" name="trace-algo" id="tralgo-aes128" value="aes128" checked><label for="tralgo-aes128">AES-128</label>
+            <input type="radio" name="trace-algo" id="tralgo-aes192" value="aes192"><label for="tralgo-aes192">AES-192</label>
+            <input type="radio" name="trace-algo" id="tralgo-aes256" value="aes256"><label for="tralgo-aes256">AES-256</label>
+          </div>
+        </fieldset>
+
+        <div class="grid grid-2 tight">
+          <div class="field">
+            <label for="trace-pt">Khối bản rõ (hex) <span class="hint" id="trace-pt-hint"></span></label>
+            <input class="input mono" id="trace-pt" type="text" autocomplete="off" spellcheck="false" aria-describedby="trace-pt-error">
+            <div class="field-error" id="trace-pt-error" data-error-for="trace-pt"></div>
+          </div>
+          <div class="field">
+            <label for="trace-key">Khoá (hex) <span class="hint" id="trace-key-hint"></span></label>
+            <input class="input mono" id="trace-key" type="text" autocomplete="off" spellcheck="false" aria-describedby="trace-key-error">
+            <div class="field-error" id="trace-key-error" data-error-for="trace-key"></div>
+          </div>
+        </div>
+
+        <div class="row">
+          <button class="btn btn-primary" type="button" id="trace-run">Chạy minh hoạ</button>
+          <span class="badge" id="trace-check" role="status" hidden></span>
+        </div>
+
+        <div class="field">
+          <span class="label" id="trace-out-label">Khối bản mã</span>
+          <div class="output" id="trace-out" role="status" aria-live="polite" aria-labelledby="trace-out-label" data-placeholder="Bấm “Chạy minh hoạ” hoặc “Nạp ví dụ FIPS”."></div>
+        </div>
+
+        <div id="trace-des" class="stack" hidden>
+          <dl class="kv" id="des-summary"></dl>
+          <div class="table-wrap">
+            <table class="table">
+              <caption class="sr-only">Giá trị L, R và khoá con qua 16 vòng DES</caption>
+              <thead>
+                <tr><th scope="col">Vòng</th><th scope="col">Khoá con K<sub>i</sub> (hex)</th><th scope="col">K<sub>i</sub> (nhị phân, nhóm 6 bit)</th><th scope="col">f(R<sub>i−1</sub>, K<sub>i</sub>)</th><th scope="col">L<sub>i</sub></th><th scope="col">R<sub>i</sub></th></tr>
+              </thead>
+              <tbody id="des-rounds"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="trace-aes" class="stack" hidden>
+          <div class="round-nav">
+            <button class="btn btn-sm btn-soft" type="button" id="round-prev" aria-label="Vòng trước">‹ Trước</button>
+            <label class="sr-only" for="round-range">Chọn vòng</label>
+            <input type="range" id="round-range" min="0" max="10" value="0" step="1">
+            <button class="btn btn-sm btn-soft" type="button" id="round-next" aria-label="Vòng sau">Sau ›</button>
+            <span class="badge accent" id="round-label" aria-live="polite">Vòng 0</span>
+          </div>
+          <p class="hint">Mỗi lưới là trạng thái 4×4 (hàng r, cột c chứa byte thứ r + 4c). Ô được tô sáng là ô vừa thay đổi so với bước trước. Tên bước theo FIPS 197 Phụ lục C.</p>
+          <div class="aes-steps" id="aes-steps"></div>
+          <div>
+            <h3>Khoá vòng (KeyExpansion)</h3>
+            <ol class="round-keys" id="aes-keys"></ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="p-compare" role="tabpanel" aria-labelledby="tab-compare" hidden>
+      <div class="stack">
+        <div class="card">
+          <div class="card-head"><h2>So sánh nhanh</h2></div>
+          <div class="table-wrap">
+            <table class="table">
+              <caption class="sr-only">So sánh DES và AES</caption>
+              <thead><tr><th scope="col">Tiêu chí</th><th scope="col">DES</th><th scope="col">AES</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Chuẩn</th><td>FIPS 46 (1977); bản cuối FIPS 46-3 (1999) bị rút lại năm 2005</td><td>FIPS 197 (2001)</td></tr>
+                <tr><th scope="row">Kích thước khối</th><td>64 bit</td><td>128 bit</td></tr>
+                <tr><th scope="row">Độ dài khoá</th><td>64 bit, trong đó 56 bit hiệu dụng (8 bit chẵn lẻ bị bỏ qua); 3DES: 112 hoặc 168 bit</td><td>128, 192 hoặc 256 bit</td></tr>
+                <tr><th scope="row">Số vòng</th><td>16 (3DES: 48)</td><td>10, 12 hoặc 14</td></tr>
+                <tr><th scope="row">Cấu trúc</th><td>Mạng Feistel: mỗi vòng chỉ biến đổi một nửa khối qua hàm f (E, S-box, P); giải mã dùng cùng mạch với khoá con đảo thứ tự</td><td>Mạng thay thế hoán vị (SPN): mỗi vòng biến đổi cả khối bằng SubBytes, ShiftRows, MixColumns, AddRoundKey; giải mã dùng các phép nghịch</td></tr>
+                <tr><th scope="row">Tình trạng an toàn</th><td>Không an toàn: khoá 56 bit bị vét cạn trong 56 giờ (máy EFF DES Cracker, 1998), rồi dưới 23 giờ (EFF cùng distributed.net, 1999). 3DES bị NIST ngừng cho phép mã hoá mới sau năm 2023 (SP 800-131A Rev. 2) do khối 64 bit dễ bị tấn công Sweet32</td><td>An toàn, là chuẩn hiện hành; chưa có tấn công thực tế nào tốt hơn vét cạn đáng kể</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card stack">
+          <div class="card-head">
+            <div>
+              <h2>Hiệu ứng thác lũ</h2>
+              <div class="card-sub">Đảo đúng 1 bit bản rõ, giữ nguyên khoá, rồi đếm số bit bản mã bị đổi. Mã khối tốt làm đổi khoảng một nửa số bit.</div>
+            </div>
+            <button class="btn btn-sm btn-soft" type="button" id="av-random">Khoá và bản rõ ngẫu nhiên</button>
+          </div>
+          <div class="grid grid-2 tight">
+            <div class="field">
+              <label for="av-pt">Bản rõ 16 byte (hex); DES dùng 8 byte đầu</label>
+              <input class="input mono" id="av-pt" type="text" autocomplete="off" spellcheck="false" aria-describedby="av-pt-error">
+              <div class="field-error" id="av-pt-error" data-error-for="av-pt"></div>
+            </div>
+            <div class="field">
+              <label for="av-bit">Vị trí bit bị đảo (0 là bit trái nhất, từ 0 đến 63)</label>
+              <input class="input mono" id="av-bit" type="number" min="0" max="63" step="1" value="0" aria-describedby="av-bit-error">
+              <div class="field-error" id="av-bit-error" data-error-for="av-bit"></div>
+            </div>
+          </div>
+          <dl class="kv" id="av-keys"></dl>
+          <div class="grid grid-2" id="av-results" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <details class="explain page-explain">
+      <summary>Giải thích thuật toán</summary>
+      <div class="explain-body">
+        <p><strong>DES</strong> mã hoá khối 64 bit bằng khoá 56 bit hiệu dụng. Khối qua hoán vị đầu IP rồi tách thành hai nửa L, R. Mỗi vòng tính L<sub>i</sub> = R<sub>i−1</sub>, R<sub>i</sub> = L<sub>i−1</sub> ⊕ f(R<sub>i−1</sub>, K<sub>i</sub>); hàm f mở rộng R lên 48 bit (E), XOR với khoá con, qua 8 S-box 6→4 bit rồi hoán vị P. Sau 16 vòng, đổi chỗ hai nửa và áp hoán vị cuối FP = IP<sup>−1</sup>. Khoá con sinh từ PC-1, dịch vòng trái 1 hoặc 2 bit mỗi vòng, rồi PC-2.</p>
+        <p><strong>3DES (EDE)</strong> tính C = E<sub>K3</sub>(D<sub>K2</sub>(E<sub>K1</sub>(P))). Khoá 24 byte dùng ba khoá khác nhau; khoá 16 byte dùng K3 = K1.</p>
+        <p><strong>AES</strong> coi khối 128 bit là ma trận 4×4 byte. Sau AddRoundKey ban đầu, mỗi vòng gồm SubBytes (thay từng byte qua S-box sinh từ nghịch đảo trong GF(2<sup>8</sup>) và phép affine), ShiftRows (dịch vòng hàng r sang trái r ô), MixColumns (nhân mỗi cột với đa thức cố định) và AddRoundKey; vòng cuối bỏ MixColumns. Số vòng là 10, 12, 14 cho khoá 128, 192, 256 bit.</p>
+        <p><strong>Chế độ:</strong> ECB mã hoá từng khối độc lập. CBC XOR mỗi khối bản rõ với khối bản mã trước (khối đầu với IV ngẫu nhiên). CTR mã hoá bộ đếm tăng dần rồi XOR với bản rõ, biến mã khối thành mã dòng nên không cần đệm. ECB và CBC dùng đệm PKCS #7: thêm n byte giá trị n (1 ≤ n ≤ kích thước khối).</p>
+        <p><strong>Mật khẩu</strong> được biến thành khoá bằng PBKDF2-HMAC-SHA256 với muối ngẫu nhiên; số vòng lớn làm chậm tấn công dò mật khẩu.</p>
+        <p class="hint">Lưu ý: các chế độ ở đây chỉ bảo mật tính bí mật, không chống sửa đổi bản mã. Hệ thống thật nên dùng mã hoá có xác thực như AES-GCM.</p>
+      </div>
+    </details>
+  </main>
+
+  <footer id="app-footer"></footer>
+</body>
+</html>
